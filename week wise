@@ -1,0 +1,129 @@
+import json
+import pandas as pd
+import matplotlib.pyplot as plt
+
+# ---------------------------
+# MODELS (Week 6 & 7)
+# ---------------------------
+class BaseRecord:
+    def __init__(self, date, contact):
+        self.date = date
+        self.contact = contact
+
+class Item(BaseRecord):
+    def __init__(self, name, desc, location, date, contact, status):
+        super().__init__(date, contact)
+        self.name = name
+        self.desc = desc
+        self.location = location
+        self.status = status  # lost or found
+
+    def display(self):
+        print(f"{self.name} | {self.desc} | {self.location} | {self.date} | {self.contact} | {self.status}")
+
+    def to_dict(self):
+        return self.__dict__
+
+# ---------------------------
+# STORAGE (Week 8)
+# ---------------------------
+FILE = "items.json"
+
+def load_items():
+    try:
+        with open(FILE, "r") as f:
+            data = json.load(f)
+            return [Item(**item) for item in data]
+    except:
+        return []
+
+def save_items(items):
+    with open(FILE, "w") as f:
+        json.dump([i.to_dict() for i in items], f, indent=4)
+
+# ---------------------------
+# VALIDATION (Week 10)
+# ---------------------------
+def validate_contact(contact):
+    return contact.isdigit() and len(contact) == 10
+
+def validate_date(date):
+    try:
+        d, m, y = map(int, date.split('-'))
+        return True
+    except:
+        return False
+
+# ---------------------------
+# CORE FUNCTIONS (Week 4 & 5)
+# ---------------------------
+items = load_items()
+
+def add_item(status):
+    name = input("Item name: ").strip()
+    desc = input("Description: ").strip()
+    location = input("Location: ").strip()
+    date = input("Date (DD-MM-YYYY): ").strip()
+    contact = input("Contact: ").strip()
+
+    if not validate_contact(contact):
+        print("Invalid contact!")
+        return
+    if not validate_date(date):
+        print("Invalid date!")
+        return
+
+    item = Item(name, desc, location, date, contact, status)
+    items.append(item)
+    save_items(items)
+    print("Item added successfully!")
+
+def list_items():
+    if not items:
+        print("No items found.")
+    for i in items:
+        i.display()
+
+def search_items():
+    key = input("Enter search keyword: ").lower()
+    found = False
+    for i in items:
+        if key in i.name.lower():
+            i.display()
+            found = True
+    if not found:
+        print("No matching items.")
+
+# ---------------------------
+# ANALYTICS (Week 11)
+# ---------------------------
+def show_analytics():
+    if not items:
+        print("No data for analysis.")
+        return
+
+    df = pd.DataFrame([i.to_dict() for i in items])
+
+    print("\n--- Analytics ---")
+    print(df['status'].value_counts())
+
+    recovery_rate = (df['status'] == 'found').sum() / len(df)
+    print("Recovery Rate:", recovery_rate)
+
+# ---------------------------
+# VISUALIZATION (Week 12)
+# ---------------------------
+def show_chart():
+    if not items:
+        print("No data to plot.")
+        return
+
+    df = pd.DataFrame([i.to_dict() for i in items])
+    counts = df['status'].value_counts()
+
+    plt.bar(counts.index, counts.values)
+    plt.title("Lost vs Found Items")
+    plt.xlabel("Status")
+    plt.ylabel("Count")
+    plt.show()
+
